@@ -19,11 +19,27 @@ Run from this directory:
 
 ### Native AOT
 
-https://github.com/wasm-ecosystem/wasm-compiler
+Use [`vb_demo`](https://github.com/wasm-ecosystem/wasm-compiler) to compile each
+Wasm file to a native `.bin`, then run it under Cachegrind. From this directory,
+set `VB_DEMO` to the executable and run:
 
-Native AOT execution under Cachegrind, with a 32 KiB, 8-way I1 cache and 64-byte
-lines. Compilation is excluded; measurement covers module start and `_start`.
-Three trials per layout produced identical counts and returned zero.
+```bash
+VB_DEMO=/path/to/wasm-compiler/build/bin/vb_demo
+
+"$VB_DEMO" compile baseline.wasm baseline.bin
+"$VB_DEMO" compile solution.wasm solution.bin
+
+valgrind --tool=cachegrind --cache-sim=yes --instr-at-start=no \
+  --I1=32768,8,64 --D1=32768,8,64 --LL=8388608,16,64 \
+  --cachegrind-out-file=baseline.cachegrind "$VB_DEMO" run baseline.bin
+valgrind --tool=cachegrind --cache-sim=yes --instr-at-start=no \
+  --I1=32768,8,64 --D1=32768,8,64 --LL=8388608,16,64 \
+  --cachegrind-out-file=solution.cachegrind "$VB_DEMO" run solution.bin
+```
+
+Cachegrind counts only execution (compilation is outside its instrumentation).
+The I1 cache is 32 KiB, 8-way, with 64-byte lines. Three trials per layout
+produced identical counts and returned zero.
 
 | Metric                 |    Baseline |    Solution |
 | ---------------------- | ----------: | ----------: |
